@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using GymTrack.API.DTOs.Alumno;
+using GymTrack.API.DTOs.Auth;
 using GymTrack.API.DTOs.Cuota;
 using GymTrack.API.Helpers;
 using GymTrack.API.Models;
@@ -69,6 +70,24 @@ namespace GymTrack.API.Controllers
             await _alumnoService.DarDeBajaAsync(id, User.ObtenerUsuarioId(), User.EsAdmin());
 
             return NoContent();
+        }
+
+        // PUT: api/alumnos/5/reactivar  (vuelve a habilitar a un alumno dado de baja)
+        [HttpPut("{id:int}/reactivar")]
+        [Authorize(Roles = AdminOProfesor)]
+        public async Task<IActionResult> Reactivar(int id)
+        {
+            await _alumnoService.ReactivarAsync(id, User.ObtenerUsuarioId(), User.EsAdmin());
+
+            return NoContent();
+        }
+
+        // PUT: api/alumnos/5/restablecer-password  (contraseña = DNI y la tiene que cambiar al entrar)
+        [HttpPut("{id:int}/restablecer-password")]
+        [Authorize(Roles = AdminOProfesor)]
+        public async Task<ActionResult<RestablecerPasswordRespuestaDto>> RestablecerPassword(int id)
+        {
+            return Ok(await _alumnoService.RestablecerPasswordAsync(id, User.ObtenerUsuarioId(), User.EsAdmin()));
         }
 
         // PUT: api/alumnos/5/profesor  (solo el administrador reasigna)

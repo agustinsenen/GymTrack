@@ -18,6 +18,11 @@
     <button class="gt-btn chico" @onclick="CargarAsync">Buscar</button>
 </div>
 
+<div class="gt-tabs">
+    <button class="@(!verBajas ? "activo" : "")" @onclick="() => CambiarListaAsync(false)">Activos</button>
+    <button class="@(verBajas ? "activo" : "")" @onclick="() => CambiarListaAsync(true)">Dados de baja</button>
+</div>
+
 @if (cargando)
 {
     <p class="gt-info">Cargando...</p>
@@ -28,7 +33,7 @@ else if (error != null)
 }
 else if (alumnos.Count == 0)
 {
-    <div class="gt-vacio">No hay alumnos para mostrar.</div>
+    <div class="gt-vacio">@(verBajas ? "No hay alumnos dados de baja." : "No hay alumnos para mostrar.")</div>
 }
 else
 {
@@ -41,9 +46,16 @@ else
                     <span class="gt-item-nombre">@alumno.Nombre</span>
                     <span class="gt-item-sub">DNI @alumno.Dni · Prof. @alumno.ProfesorNombre</span>
                 </span>
-                <span class="gt-etiqueta @(alumno.CuotaVencida ? "roja" : "verde")">
-                    @(alumno.CuotaVencida ? "Vencida" : "Al día")
-                </span>
+                @if (!alumno.Activo)
+                {
+                    <span class="gt-etiqueta roja">Baja</span>
+                }
+                else
+                {
+                    <span class="gt-etiqueta @(alumno.CuotaVencida ? "roja" : "verde")">
+                        @(alumno.CuotaVencida ? "Vencida" : "Al día")
+                    </span>
+                }
             </a>
         }
     </div>
@@ -55,6 +67,7 @@ else
     private ResumenDto? resumen;
     private List<AlumnoDto> alumnos = new();
     private string buscar = "";
+    private bool verBajas;
     private bool cargando = true;
     private string? error;
 
@@ -68,11 +81,18 @@ else
     {
         cargando = true;
 
-        var (datos, mensaje) = await AlumnosSvc.ListarAsync(buscar);
+        // Se piden también los dados de baja y se muestra solo la pestaña elegida
+        var (datos, mensaje) = await AlumnosSvc.ListarAsync(buscar, incluirInactivos: true);
 
-        alumnos = datos ?? new();
+        alumnos = (datos ?? new()).Where(a => a.Activo != verBajas).ToList();
         error = mensaje;
         cargando = false;
+    }
+
+    private async Task CambiarListaAsync(bool bajas)
+    {
+        verBajas = bajas;
+        await CargarAsync();
     }
 
     private async Task AlTeclear(KeyboardEventArgs e)

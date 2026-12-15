@@ -39,6 +39,33 @@ namespace GymTrack.API.Helpers
         public static DateTime FechaDeDiaSemana(int diaSemana) =>
             Hoy.AddDays(diaSemana - DiaSemanaHoy);
 
+        // Lunes de la semana de la fecha indicada
+        public static DateTime LunesDe(DateTime fecha)
+        {
+            var dia = (int)fecha.DayOfWeek;
+            dia = dia == 0 ? 7 : dia;
+
+            return fecha.Date.AddDays(1 - dia);
+        }
+
+        // Lunes de la semana actual en Argentina
+        public static DateTime LunesDeEstaSemana => LunesDe(Hoy);
+
+        // Qué semana de la rutina (1..cantidad) le toca a la semana que empieza en "lunes".
+        // Si la rutina es más corta que el tiempo transcurrido, vuelve a empezar (se repite).
+        public static int SemanaDelPlan(DateTime fechaInicio, int cantidadSemanas, DateTime lunes)
+        {
+            var total = Math.Max(1, cantidadSemanas);
+            var transcurridas = (int)((lunes - LunesDe(fechaInicio)).TotalDays / 7);
+
+            if (transcurridas < 0)
+            {
+                transcurridas = 0;
+            }
+
+            return transcurridas % total + 1;
+        }
+
         // Convierte una fecha recibida (ej.: "2026-11-06T22:27:28Z" en UTC)
         // al día correspondiente en Argentina
         public static DateTime ADiaArgentina(DateTime fecha) =>

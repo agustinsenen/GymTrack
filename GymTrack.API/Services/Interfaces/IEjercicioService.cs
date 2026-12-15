@@ -15,5 +15,7 @@ namespace GymTrack.API.Services.Interfaces
         Task<EjercicioDto> ActualizarAsync(int id, ActualizarEjercicioDto dto, int usuarioId);
 
         Task DarDeBajaAsync(int id, int usuarioId);
+
+        Task ReactivarAsync(int id, int usuarioId);
     }
 }

@@ -59,6 +59,16 @@ namespace GymTrack.API.Controllers
             return Ok(await _ejercicioService.ActualizarAsync(id, dto, User.ObtenerUsuarioId()));
         }
 
+        // PUT: api/ejercicios/5/reactivar
+        [HttpPut("{id:int}/reactivar")]
+        [Authorize(Roles = AdminOProfesor)]
+        public async Task<IActionResult> Reactivar(int id)
+        {
+            await _ejercicioService.ReactivarAsync(id, User.ObtenerUsuarioId());
+
+            return NoContent();
+        }
+
         // DELETE: api/ejercicios/5  (baja lógica)
         [HttpDelete("{id:int}")]
         [Authorize(Roles = AdminOProfesor)]

@@ -20,7 +20,8 @@ else
         @foreach (var item in resumen)
         {
             var id = item.EjercicioId;
-            <button class="gt-chip @(id == seleccionadoId ? "activo" : "")" @onclick="() => SeleccionarAsync(id)">
+            // guarda la lista en el historial y se la pasa al grafico (GraficoLinea)
+            <button class="gt-chip @(id == seleccionadoId ? "activo" : "")" @onclick="() => SeleccionarAsync(id)">  
                 @item.EjercicioNombre
             </button>
         }

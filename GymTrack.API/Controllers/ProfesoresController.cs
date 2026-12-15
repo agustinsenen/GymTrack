@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using GymTrack.API.DTOs.Auth;
 using GymTrack.API.DTOs.Profesor;
 using GymTrack.API.Helpers;
 using GymTrack.API.Models;
@@ -47,6 +48,22 @@ namespace GymTrack.API.Controllers
         public async Task<ActionResult<ProfesorDto>> Actualizar(int id, ActualizarProfesorDto dto)
         {
             return Ok(await _profesorService.ActualizarAsync(id, dto, User.ObtenerUsuarioId()));
+        }
+
+        // PUT: api/profesores/5/reactivar
+        [HttpPut("{id:int}/reactivar")]
+        public async Task<IActionResult> Reactivar(int id)
+        {
+            await _profesorService.ReactivarAsync(id, User.ObtenerUsuarioId());
+
+            return NoContent();
+        }
+
+        // PUT: api/profesores/5/restablecer-password  (devuelve una contraseña temporal)
+        [HttpPut("{id:int}/restablecer-password")]
+        public async Task<ActionResult<RestablecerPasswordRespuestaDto>> RestablecerPassword(int id)
+        {
+            return Ok(await _profesorService.RestablecerPasswordAsync(id, User.ObtenerUsuarioId()));
         }
 
         // DELETE: api/profesores/5  (baja lógica)

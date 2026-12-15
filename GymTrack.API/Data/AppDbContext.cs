@@ -67,6 +67,11 @@ namespace GymTrack.API.Data
             modelBuilder.Entity<PagoCuota>().Property(p => p.FechaPago).HasColumnType("date");
             modelBuilder.Entity<PagoCuota>().Property(p => p.NuevaFechaVencimiento).HasColumnType("date");
 
+            // --- Rutina por semanas (las filas que ya existían quedan como rutina de 1 semana) ---
+            modelBuilder.Entity<Rutina>().Property(r => r.CantidadSemanas).HasDefaultValue(1);
+            modelBuilder.Entity<Rutina>().Property(r => r.FechaInicio).HasDefaultValueSql("GETDATE()");
+            modelBuilder.Entity<RutinaEjercicio>().Property(r => r.Semana).HasDefaultValue(1);
+
             // --- Precisión de los kg ---
             modelBuilder.Entity<HistorialProgreso>().Property(h => h.PesoKg).HasPrecision(6, 2);
             modelBuilder.Entity<RutinaEjercicio>().Property(r => r.KgObjetivo).HasPrecision(6, 2);

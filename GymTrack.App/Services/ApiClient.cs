@@ -58,6 +58,27 @@ public class ApiClient
         }
     }
 
+    // PUT que responde sin datos (204). Devuelve null si salió bien, o el mensaje de error
+    public async Task<string?> PutSinRespuestaAsync(string url, object? cuerpo = null)
+    {
+        try
+        {
+            var respuesta = await _http.PutAsJsonAsync(url, cuerpo ?? new { });
+
+            if (respuesta.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                _auth.Logout();
+                return "Tu sesión expiró. Iniciá sesión nuevamente.";
+            }
+
+            return respuesta.IsSuccessStatusCode ? null : await LeerErrorAsync(respuesta);
+        }
+        catch (Exception ex)
+        {
+            return $"No se pudo conectar con el servidor. Revisá tu conexión. ({ex.GetType().Name}: {ex.Message})";
+        }
+    }
+
     private async Task<(T? Datos, string? Error)> EnviarAsync<T>(
         Func<Task<HttpResponseMessage>> envio)
     {

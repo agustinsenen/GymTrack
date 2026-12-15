@@ -10,7 +10,10 @@
                     <div class="gt-marca">GymTrack</div>
                     <div class="gt-usuario">@Auth.Nombre · @Auth.Rol</div>
                 </div>
-                <button class="gt-salir" @onclick="Salir">Salir</button>
+                <div class="gt-header-acciones">
+                    <button class="gt-salir" @onclick='() => Nav.NavigateTo("cambiar-password")'>Clave</button>
+                    <button class="gt-salir" @onclick="Salir">Salir</button>
+                </div>
             </header>
         </Authorized>
     </AuthorizeView>
@@ -19,7 +22,11 @@
         @Body
     </main>
 
-    <NavInferior />
+    @* Mientras tenga que cambiar la contraseña no se muestra el menú *@
+    @if (!Auth.DebeCambiarPassword)
+    {
+        <NavInferior />
+    }
 </div>
 
 @code {

@@ -20,6 +20,9 @@ namespace GymTrack.API.Models
         [Range(1, 7)]
         public int DiaSemana { get; set; }
 
+        // Semana de la rutina a la que pertenece (1 a CantidadSemanas de la rutina)
+        public int Semana { get; set; } = 1;
+
         [Range(1, 20)]
         public int Series { get; set; }
 

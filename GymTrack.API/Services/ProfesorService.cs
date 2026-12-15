@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using GymTrack.API.Data;
+using GymTrack.API.DTOs.Auth;
 using GymTrack.API.DTOs.Profesor;
 using GymTrack.API.Exceptions;
 using GymTrack.API.Models;
@@ -99,7 +100,7 @@ namespace GymTrack.API.Services
 
             profesor.Nombre = dto.Nombre.Trim();
             profesor.Email = email;
-            profesor.Activo = dto.Activo;
+            // El estado (alta/baja) no se cambia acá: tiene sus propias acciones (DarDeBaja y Reactivar)
 
             if (!string.IsNullOrWhiteSpace(dto.Password))
             {
@@ -124,6 +125,50 @@ namespace GymTrack.API.Services
             await _context.SaveChangesAsync();
 
             await _auditoria.RegistrarAsync("BAJA", "Profesor", id, adminId, profesor.Nombre);
+        }
+
+        public async Task ReactivarAsync(int id, int adminId)
+        {
+            var profesor = await Profesores().FirstOrDefaultAsync(u => u.Id == id)
+                ?? throw new NoEncontradoException("El profesor no existe.");
+
+            if (profesor.Activo)
+            {
+                throw new ReglaDeNegocioException("El profesor ya está activo.");
+            }
+
+            profesor.Activo = true;
+
+            await _context.SaveChangesAsync();
+
+            await _auditoria.RegistrarAsync("REACTIVAR", "Profesor", id, adminId, profesor.Nombre);
+        }
+
+        public async Task<RestablecerPasswordRespuestaDto> RestablecerPasswordAsync(int id, int adminId)
+        {
+            var profesor = await Profesores().FirstOrDefaultAsync(u => u.Id == id)
+                ?? throw new NoEncontradoException("El profesor no existe.");
+
+            var temporal = GenerarPasswordTemporal();
+
+            profesor.PasswordHash = BCrypt.Net.BCrypt.HashPassword(temporal);
+            profesor.DebeCambiarPassword = true;
+
+            await _context.SaveChangesAsync();
+
+            await _auditoria.RegistrarAsync("RESTABLECER_PASSWORD", "Profesor", id, adminId, profesor.Nombre);
+
+            return new RestablecerPasswordRespuestaDto { PasswordTemporal = temporal };
+        }
+
+        // 8 caracteres al azar, sin letras que se confunden (0/O, 1/l/I)
+        private static string GenerarPasswordTemporal()
+        {
+            const string caracteres = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+
+            return new string(Enumerable.Range(0, 8)
+                .Select(_ => caracteres[System.Security.Cryptography.RandomNumberGenerator.GetInt32(caracteres.Length)])
+                .ToArray());
         }
     }
 }

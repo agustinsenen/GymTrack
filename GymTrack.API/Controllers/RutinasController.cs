@@ -24,14 +24,14 @@ namespace GymTrack.API.Controllers
             _alumnoService = alumnoService;
         }
 
-        // GET: api/alumnos/5/rutina
+        // GET: api/alumnos/5/rutina?semana=-1  (0 = esta semana, -1 = la pasada, 1 = la próxima)
         [HttpGet("{id:int}/rutina")]
         [Authorize(Roles = AdminOProfesor)]
-        public async Task<ActionResult<RutinaDto>> ObtenerRutina(int id)
+        public async Task<ActionResult<RutinaDto>> ObtenerRutina(int id, int semana = 0)
         {
             await _alumnoService.VerificarAccesoAsync(id, User.ObtenerUsuarioId(), User.EsAdmin());
 
-            return Ok(await _rutinaService.ObtenerActivaAsync(id));
+            return Ok(await _rutinaService.ObtenerSemanaAsync(id, semana));
         }
 
         // PUT: api/alumnos/5/rutina  (crea o reemplaza la rutina semanal)
@@ -44,12 +44,12 @@ namespace GymTrack.API.Controllers
             return Ok(await _rutinaService.GuardarAsync(id, dto, User.ObtenerUsuarioId()));
         }
 
-        // GET: api/alumnos/yo/rutina  (el alumno solo puede verla, nunca modificarla)
+        // GET: api/alumnos/yo/rutina?semana=-1  (el alumno solo puede verla, nunca modificarla)
         [HttpGet("yo/rutina")]
         [Authorize(Roles = Rol.Alumno)]
-        public async Task<ActionResult<RutinaDto>> ObtenerRutinaPropia()
+        public async Task<ActionResult<RutinaDto>> ObtenerRutinaPropia(int semana = 0)
         {
-            return Ok(await _rutinaService.ObtenerActivaAsync(User.ObtenerAlumnoId()));
+            return Ok(await _rutinaService.ObtenerSemanaAsync(User.ObtenerAlumnoId(), semana));
         }
     }
 }

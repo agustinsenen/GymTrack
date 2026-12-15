@@ -45,7 +45,8 @@
 
         if (exito)
         {
-            Nav.NavigateTo("/");
+            // Si le restablecieron la contraseña, primero la tiene que cambiar
+            Nav.NavigateTo(Auth.DebeCambiarPassword ? "cambiar-password" : "/");
         }
         else
         {

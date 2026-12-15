@@ -23,6 +23,7 @@ public class ProgresoService
     public Task<(List<ProgresoEjercicioDto>? Datos, string? Error)> ResumenAsync(int? alumnoId = null)
         => _api.GetAsync<List<ProgresoEjercicioDto>>($"{Base(alumnoId)}/progreso");
 
+    // de esta tabla salen los datos (HistorialAsync)
     public Task<(List<HistorialProgresoDto>? Datos, string? Error)> HistorialAsync(int ejercicioId, int? alumnoId = null)
         => _api.GetAsync<List<HistorialProgresoDto>>($"{Base(alumnoId)}/progreso/{ejercicioId}");
 

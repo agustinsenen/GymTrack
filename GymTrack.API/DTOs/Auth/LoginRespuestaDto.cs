@@ -12,5 +12,8 @@ namespace GymTrack.API.DTOs.Auth
 
         // Solo viene cargado si el usuario es un alumno
         public int? AlumnoId { get; set; }
+
+        // true si le restablecieron la contraseña: la app le pide elegir una nueva
+        public bool DebeCambiarPassword { get; set; }
     }
 }

@@ -14,36 +14,85 @@ else if (rutina == null)
 }
 else
 {
-    <div class="gt-chips">
-        @foreach (var dia in rutina.Dias)
-        {
-            var numero = dia.DiaSemana;
-            <button class="gt-chip @(numero == diaSeleccionado ? "activo" : "")" @onclick="() => diaSeleccionado = numero">
-                @dia.NombreDia
-            </button>
-        }
-    </div>
+    <NavegadorSemana Rutina="rutina" AlCambiar="CambiarSemanaAsync" />
 
-    @foreach (var dia in rutina.Dias.Where(d => d.DiaSemana == diaSeleccionado))
+    @if (error != null)
     {
-        <div class="gt-card">
-            <div class="gt-card-titulo">@dia.NombreDia</div>
-
-            @foreach (var item in dia.Ejercicios)
-            {
-                <a class="gt-item" href="rutina/ejercicio/@item.Id">
-                    <span class="gt-check @(item.RealizadoHoy ? "hecho" : "")">@(item.RealizadoHoy ? "✓" : "")</span>
-                    <span class="gt-item-texto">
-                        <span class="gt-item-nombre">@item.EjercicioNombre</span>
-                        <span class="gt-item-sub">@item.GrupoMuscular</span>
-                    </span>
-                    <span class="gt-item-dato">@item.Series × @item.Repeticiones</span>
-                </a>
-            }
-        </div>
+        <div class="gt-error">@error</div>
     }
 
-    <p class="gt-nota">Rutina armada por @rutina.ProfesorNombre. Tocá un ejercicio para ver el detalle y registrar tu peso.</p>
+    @if (rutina.Dias.Count == 0)
+    {
+        <div class="gt-vacio">No tenías una rutina asignada esa semana.</div>
+    }
+    else
+    {
+        <div class="gt-chips">
+            @foreach (var dia in rutina.Dias)
+            {
+                var numero = dia.DiaSemana;
+                <button class="gt-chip @(numero == diaSeleccionado ? "activo" : "")" @onclick="() => diaSeleccionado = numero">
+                    @dia.NombreDia
+                </button>
+            }
+        </div>
+
+        @foreach (var dia in rutina.Dias.Where(d => d.DiaSemana == diaSeleccionado))
+        {
+            <div class="gt-card">
+                <div class="gt-card-titulo">@dia.NombreDia · @dia.Fecha.ToString("dd/MM")</div>
+
+                @foreach (var item in dia.Ejercicios)
+                {
+                    @if (rutina.Desplazamiento == 0)
+                    {
+                        @* Esta semana: se puede abrir el ejercicio y registrar el peso *@
+                        <a class="gt-item" href="rutina/ejercicio/@item.Id">
+                            <span class="gt-check @(item.RealizadoHoy ? "hecho" : "")">@(item.RealizadoHoy ? "✓" : "")</span>
+                            <span class="gt-item-texto">
+                                <span class="gt-item-nombre">@item.EjercicioNombre</span>
+                                <span class="gt-item-sub">@item.GrupoMuscular</span>
+                            </span>
+                            <span class="gt-item-dato">@item.Series × @item.Repeticiones</span>
+                        </a>
+                    }
+                    else
+                    {
+                        @* Otras semanas: solo se mira (sirve para comparar el progreso) *@
+                        <div class="gt-item">
+                            <span class="gt-check @(item.RealizadoHoy ? "hecho" : "")">@(item.RealizadoHoy ? "✓" : "")</span>
+                            <span class="gt-item-texto">
+                                <span class="gt-item-nombre">@item.EjercicioNombre</span>
+                                <span class="gt-item-sub">
+                                    @item.GrupoMuscular
+                                    @if (item.KgObjetivo.HasValue)
+                                    {
+                                        <text> · objetivo @Formato.Kg(item.KgObjetivo.Value)</text>
+                                    }
+                                    @if (item.PesoRegistradoKg.HasValue)
+                                    {
+                                        <text> · registraste @Formato.Kg(item.PesoRegistradoKg.Value)</text>
+                                    }
+                                    else if (dia.Fecha.Date <= DateTime.Today)
+                                    {
+                                        <text> · sin registro</text>
+                                    }
+                                </span>
+                            </span>
+                            <span class="gt-item-dato">@item.Series × @item.Repeticiones</span>
+                        </div>
+                    }
+                }
+            </div>
+        }
+    }
+
+    <p class="gt-nota">
+        Rutina armada por @rutina.ProfesorNombre.
+        @(rutina.Desplazamiento == 0
+            ? "Tocá un ejercicio para ver el detalle y registrar tu peso."
+            : "Estás viendo otra semana: solo podés registrar pesos en la semana actual.")
+    </p>
 }
 
 @code {
@@ -57,14 +106,33 @@ else
         (rutina, error) = await RutinasSvc.ObtenerAsync();
         cargando = false;
 
+        ElegirDia(Formato.DiaDeHoy());
+    }
+
+    // Se abre en el día pedido si la rutina lo incluye; si no, en el primero
+    private void ElegirDia(int preferido)
+    {
         if (rutina != null && rutina.Dias.Count > 0)
         {
-            // Se abre en el día de hoy si la rutina lo incluye; si no, en el primero
-            var hoy = Formato.DiaDeHoy();
-
-            diaSeleccionado = rutina.Dias.Any(d => d.DiaSemana == hoy)
-                ? hoy
+            diaSeleccionado = rutina.Dias.Any(d => d.DiaSemana == preferido)
+                ? preferido
                 : rutina.Dias[0].DiaSemana;
+        }
+    }
+
+    private async Task CambiarSemanaAsync(int desplazamiento)
+    {
+        var (nueva, mensaje) = await RutinasSvc.ObtenerAsync(null, desplazamiento);
+
+        // Si falla se queda en la semana que estaba mirando
+        error = nueva == null ? mensaje : null;
+
+        if (nueva != null)
+        {
+            rutina = nueva;
+
+            // Al cambiar de semana se mantiene el mismo día de la semana si existe
+            ElegirDia(diaSeleccionado);
         }
     }
 }

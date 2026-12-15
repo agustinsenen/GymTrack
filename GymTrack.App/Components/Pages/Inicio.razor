@@ -8,12 +8,15 @@
 @code {
     protected override void OnInitialized()
     {
-        var destino = Auth.Rol switch
-        {
-            AuthService.RolAdmin => "admin",
-            AuthService.RolProfesor => "alumnos",
-            _ => "rutina"
-        };
+        // Si le restablecieron la contraseña, primero tiene que elegir una nueva
+        var destino = Auth.DebeCambiarPassword
+            ? "cambiar-password"
+            : Auth.Rol switch
+            {
+                AuthService.RolAdmin => "admin",
+                AuthService.RolProfesor => "alumnos",
+                _ => "rutina"
+            };
 
         Nav.NavigateTo(destino, replace: true);
     }

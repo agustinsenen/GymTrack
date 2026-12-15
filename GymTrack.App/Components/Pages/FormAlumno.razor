@@ -57,6 +57,18 @@ else
 
         @if (Id.HasValue)
         {
+            <button class="gt-btn secundario" @onclick="RestablecerPasswordAsync" disabled="@guardando">
+                @(confirmarReset ? "Tocá de nuevo para restablecer la contraseña" : "Restablecer contraseña")
+            </button>
+
+            @if (passwordTemporal != null)
+            {
+                <div class="gt-ok">
+                    Contraseña temporal: <strong>@passwordTemporal</strong> (su DNI)<br />
+                    Se la tenés que pasar al alumno: la tendrá que cambiar al ingresar.
+                </div>
+            }
+
             <button class="gt-btn peligro" @onclick="DarDeBajaAsync" disabled="@guardando">
                 @(confirmarBaja ? "Tocá de nuevo para confirmar la baja" : "Dar de baja")
             </button>
@@ -77,6 +89,8 @@ else
     private bool cargando = true;
     private bool guardando;
     private bool confirmarBaja;
+    private bool confirmarReset;
+    private string? passwordTemporal;
     private string? error;
 
     protected override async Task OnInitializedAsync()
@@ -180,6 +194,32 @@ else
         }
 
         return null;
+    }
+
+    private async Task RestablecerPasswordAsync()
+    {
+        // Primer toque: pide confirmación. Segundo toque: restablece.
+        if (!confirmarReset)
+        {
+            confirmarReset = true;
+            return;
+        }
+
+        guardando = true;
+        error = null;
+
+        var (respuesta, mensaje) = await AlumnosSvc.RestablecerPasswordAsync(Id!.Value);
+
+        guardando = false;
+        confirmarReset = false;
+
+        if (respuesta == null)
+        {
+            error = mensaje;
+            return;
+        }
+
+        passwordTemporal = respuesta.PasswordTemporal;
     }
 
     private async Task DarDeBajaAsync()

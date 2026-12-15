@@ -12,9 +12,10 @@ public class RutinasService
     }
 
     // alumnoId = null -> la rutina del alumno logueado
-    public Task<(RutinaDto? Datos, string? Error)> ObtenerAsync(int? alumnoId = null)
+    // semana: 0 = esta semana, -1 = la pasada, 1 = la que viene...
+    public Task<(RutinaDto? Datos, string? Error)> ObtenerAsync(int? alumnoId = null, int semana = 0)
         => _api.GetAsync<RutinaDto>(
-            alumnoId.HasValue ? $"api/alumnos/{alumnoId}/rutina" : "api/alumnos/yo/rutina");
+            (alumnoId.HasValue ? $"api/alumnos/{alumnoId}/rutina" : "api/alumnos/yo/rutina") + $"?semana={semana}");
 
     // Crea o reemplaza la rutina del alumno (profesor / administrador)
     public Task<(RutinaDto? Datos, string? Error)> GuardarAsync(int alumnoId, GuardarRutinaDto dto)

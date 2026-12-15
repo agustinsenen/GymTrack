@@ -38,9 +38,30 @@ else
 
         @if (Id.HasValue)
         {
-            <button class="gt-btn peligro" @onclick="DarDeBajaAsync" disabled="@guardando">
-                @(confirmarBaja ? "Tocá de nuevo para confirmar la baja" : "Dar de baja")
+            <button class="gt-btn secundario" @onclick="RestablecerPasswordAsync" disabled="@guardando">
+                @(confirmarReset ? "Tocá de nuevo para restablecer la contraseña" : "Restablecer contraseña")
             </button>
+
+            @if (passwordTemporal != null)
+            {
+                <div class="gt-ok">
+                    Contraseña temporal: <strong>@passwordTemporal</strong><br />
+                    Pasásela al profesor: la tendrá que cambiar al ingresar. No se vuelve a mostrar.
+                </div>
+            }
+
+            @if (activo)
+            {
+                <button class="gt-btn peligro" @onclick="DarDeBajaAsync" disabled="@guardando">
+                    @(confirmarBaja ? "Tocá de nuevo para confirmar la baja" : "Dar de baja")
+                </button>
+            }
+            else
+            {
+                <div class="gt-error">Este profesor está dado de baja y no puede iniciar sesión.</div>
+
+                <button class="gt-btn" @onclick="ReactivarAsync" disabled="@guardando">Reactivar profesor</button>
+            }
         }
     </div>
 }
@@ -54,6 +75,9 @@ else
     private bool cargando = true;
     private bool guardando;
     private bool confirmarBaja;
+    private bool confirmarReset;
+    private bool activo = true;
+    private string? passwordTemporal;
     private string? error;
 
     protected override async Task OnInitializedAsync()
@@ -70,6 +94,7 @@ else
             {
                 nombre = profesor.Nombre;
                 email = profesor.Email;
+                activo = profesor.Activo;
             }
         }
 
@@ -126,6 +151,44 @@ else
         }
 
         Nav.NavigateTo("admin");
+    }
+
+    private async Task ReactivarAsync()
+    {
+        guardando = true;
+        error = await ProfesoresSvc.ReactivarAsync(Id!.Value);
+        guardando = false;
+
+        if (error == null)
+        {
+            activo = true;
+        }
+    }
+
+    private async Task RestablecerPasswordAsync()
+    {
+        // Primer toque: pide confirmación. Segundo toque: restablece.
+        if (!confirmarReset)
+        {
+            confirmarReset = true;
+            return;
+        }
+
+        guardando = true;
+        error = null;
+
+        var (respuesta, mensaje) = await ProfesoresSvc.RestablecerPasswordAsync(Id!.Value);
+
+        guardando = false;
+        confirmarReset = false;
+
+        if (respuesta == null)
+        {
+            error = mensaje;
+            return;
+        }
+
+        passwordTemporal = respuesta.PasswordTemporal;
     }
 
     private async Task DarDeBajaAsync()

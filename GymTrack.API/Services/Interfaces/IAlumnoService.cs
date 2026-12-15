@@ -1,4 +1,5 @@
 using GymTrack.API.DTOs.Alumno;
+using GymTrack.API.DTOs.Auth;
 
 namespace GymTrack.API.Services.Interfaces
 {
@@ -18,6 +19,12 @@ namespace GymTrack.API.Services.Interfaces
         Task<AlumnoDto> ActualizarAsync(int id, ActualizarAlumnoDto dto, int usuarioActualId, bool esAdmin);
 
         Task DarDeBajaAsync(int id, int usuarioActualId, bool esAdmin);
+
+        // Vuelve a habilitar a un alumno dado de baja (con su DNI, historial y rutinas intactos)
+        Task ReactivarAsync(int id, int usuarioActualId, bool esAdmin);
+
+        // La contraseña pasa a ser el DNI y el alumno tendrá que elegir una nueva al entrar
+        Task<RestablecerPasswordRespuestaDto> RestablecerPasswordAsync(int id, int usuarioActualId, bool esAdmin);
 
         Task<AlumnoDto> ReasignarProfesorAsync(int id, int profesorId, int adminId);
 

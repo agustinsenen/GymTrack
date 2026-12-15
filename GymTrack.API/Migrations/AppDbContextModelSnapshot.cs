@@ -316,8 +316,18 @@ namespace GymTrack.API.Migrations
                     b.Property<int>("AlumnoId")
                         .HasColumnType("int");
 
+                    b.Property<int>("CantidadSemanas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaInicio")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
 
                     b.Property<int>("ProfesorId")
                         .HasColumnType("int");
@@ -358,6 +368,11 @@ namespace GymTrack.API.Migrations
                     b.Property<int>("RutinaId")
                         .HasColumnType("int");
 
+                    b.Property<int>("Semana")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<int>("Series")
                         .HasColumnType("int");
 
@@ -379,6 +394,9 @@ namespace GymTrack.API.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("DebeCambiarPassword")
                         .HasColumnType("bit");
 
                     b.Property<string>("Email")

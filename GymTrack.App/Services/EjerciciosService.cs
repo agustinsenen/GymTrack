@@ -18,11 +18,11 @@ public class EjerciciosService
     public Task<(List<GrupoMuscularDto>? Datos, string? Error)> GruposAsync()
         => _api.GetAsync<List<GrupoMuscularDto>>("api/gruposmusculares");
 
-    public Task<(List<EjercicioDto>? Datos, string? Error)> ListarAsync(int? grupoMuscularId = null)
+    // incluirInactivos = true trae también los dados de baja (el DTO trae el campo Activo)
+    public Task<(List<EjercicioDto>? Datos, string? Error)> ListarAsync(int? grupoMuscularId = null, bool incluirInactivos = false)
         => _api.GetAsync<List<EjercicioDto>>(
-            grupoMuscularId.HasValue
-                ? $"api/ejercicios?grupoMuscularId={grupoMuscularId}"
-                : "api/ejercicios");
+            $"api/ejercicios?incluirInactivos={(incluirInactivos ? "true" : "false")}" +
+            (grupoMuscularId.HasValue ? $"&grupoMuscularId={grupoMuscularId}" : ""));
 
     public Task<(EjercicioDto? Datos, string? Error)> ObtenerAsync(int id)
         => _api.GetAsync<EjercicioDto>($"api/ejercicios/{id}");
@@ -79,6 +79,9 @@ public class EjerciciosService
 
     public Task<string?> DarDeBajaAsync(int id)
         => _api.DeleteAsync($"api/ejercicios/{id}");
+
+    public Task<string?> ReactivarAsync(int id)
+        => _api.PutSinRespuestaAsync($"api/ejercicios/{id}/reactivar");
 
     // La API devuelve rutas relativas (/uploads/ejercicios/xxx.jpg)
     public string? UrlImagen(string? ruta)

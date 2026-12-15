@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using GymTrack.API.DTOs.Auth;
+using GymTrack.API.Helpers;
 using GymTrack.API.Services.Interfaces;
 
 namespace GymTrack.API.Controllers
@@ -32,6 +34,16 @@ namespace GymTrack.API.Controllers
             }
 
             return Ok(respuesta);
+        }
+
+        // PUT: api/auth/cambiar-password  (cualquier usuario logueado, solo la suya)
+        [HttpPut("cambiar-password")]
+        [Authorize]
+        public async Task<IActionResult> CambiarPassword(CambiarPasswordDto dto)
+        {
+            await _authService.CambiarPasswordAsync(User.ObtenerUsuarioId(), dto);
+
+            return NoContent();
         }
     }
 }

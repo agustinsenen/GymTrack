@@ -25,6 +25,9 @@ public class AuthService
     public string? Rol { get; private set; }
     public int UsuarioId { get; private set; }
 
+    // true si le restablecieron la contraseña: tiene que elegir una nueva antes de seguir
+    public bool DebeCambiarPassword { get; private set; }
+
     public bool EstaLogueado => !string.IsNullOrEmpty(Token);
     public bool EsAdmin => Rol == RolAdmin;
 
@@ -54,18 +57,13 @@ public class AuthService
 
             EstablecerSesion(datos.Token, datos.Nombre, datos.Rol, datos.UsuarioId);
 
-            // Guardar la sesión es opcional: si el almacenamiento seguro falla
-            // (pasa en algunos emuladores) el login igual debe funcionar
-            try
+            DebeCambiarPassword = datos.DebeCambiarPassword;
+
+            // Si tiene que cambiar la contraseña no se guarda la sesión: hasta que la cambie,
+            // al reabrir la app vuelve a pedir el login
+            if (!DebeCambiarPassword)
             {
-                await SecureStorage.Default.SetAsync("token", datos.Token);
-                await SecureStorage.Default.SetAsync("nombre", datos.Nombre);
-                await SecureStorage.Default.SetAsync("rol", datos.Rol);
-                await SecureStorage.Default.SetAsync("usuarioId", datos.UsuarioId.ToString());
-            }
-            catch (Exception)
-            {
-                // Sin sesión guardada: al reabrir la app habrá que volver a iniciar sesión
+                await GuardarSesionAsync();
             }
 
             SesionCambio?.Invoke();
@@ -76,6 +74,33 @@ public class AuthService
         {
             return (false, $"No se pudo conectar con el servidor. Revisá tu conexión. ({ex.GetType().Name}: {ex.Message})");
         }
+    }
+
+    // Guardar la sesión es opcional: si el almacenamiento seguro falla
+    // (pasa en algunos emuladores) el login igual debe funcionar
+    private async Task GuardarSesionAsync()
+    {
+        try
+        {
+            await SecureStorage.Default.SetAsync("token", Token ?? "");
+            await SecureStorage.Default.SetAsync("nombre", Nombre ?? "");
+            await SecureStorage.Default.SetAsync("rol", Rol ?? "");
+            await SecureStorage.Default.SetAsync("usuarioId", UsuarioId.ToString());
+        }
+        catch (Exception)
+        {
+            // Sin sesión guardada: al reabrir la app habrá que volver a iniciar sesión
+        }
+    }
+
+    // Se llama cuando el usuario ya eligió su contraseña nueva
+    public async Task PasswordCambiadaAsync()
+    {
+        DebeCambiarPassword = false;
+
+        await GuardarSesionAsync();
+
+        SesionCambio?.Invoke();
     }
 
     // Al abrir la app: si quedó un token guardado y no venció, se entra directo
@@ -125,6 +150,7 @@ public class AuthService
         Nombre = null;
         Rol = null;
         UsuarioId = 0;
+        DebeCambiarPassword = false;
 
         _http.DefaultRequestHeaders.Authorization = null;
         SecureStorage.Default.RemoveAll();

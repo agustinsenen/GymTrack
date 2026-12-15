@@ -29,9 +29,25 @@ namespace GymTrack.API.Services
                 .Where(re => re.Id == dto.RutinaEjercicioId
                           && re.Rutina!.AlumnoId == alumnoId
                           && re.Rutina.Activa)
-                .Select(re => new { re.EjercicioId, EjercicioNombre = re.Ejercicio!.Nombre, re.DiaSemana })
+                .Select(re => new
+                {
+                    re.EjercicioId,
+                    EjercicioNombre = re.Ejercicio!.Nombre,
+                    re.DiaSemana,
+                    re.Semana,
+                    FechaInicio = re.Rutina!.FechaInicio,
+                    CantidadSemanas = re.Rutina.CantidadSemanas
+                })
                 .FirstOrDefaultAsync()
                 ?? throw new NoEncontradoException("El ejercicio no pertenece a tu rutina actual.");
+
+            // Solo se registra lo de la semana en curso (las otras semanas se pueden ver, no modificar)
+            var semanaActual = FechaHelper.SemanaDelPlan(item.FechaInicio, item.CantidadSemanas, FechaHelper.LunesDeEstaSemana);
+
+            if (item.Semana != semanaActual)
+            {
+                throw new ReglaDeNegocioException("Ese ejercicio es de otra semana de tu rutina.");
+            }
 
             // Se puede marcar el ejercicio de hoy o uno atrasado de esta semana, pero no el de un día que todavía no llegó
             if (item.DiaSemana > FechaHelper.DiaSemanaHoy)

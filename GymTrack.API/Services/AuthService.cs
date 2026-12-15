@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using GymTrack.API.Data;
 using GymTrack.API.DTOs.Auth;
+using GymTrack.API.Exceptions;
 using GymTrack.API.Models;
 using GymTrack.API.Services.Interfaces;
 using System.IdentityModel.Tokens.Jwt;
@@ -78,8 +79,43 @@ namespace GymTrack.API.Services
                 UsuarioId = usuario.Id,
                 Nombre = usuario.Nombre,
                 Rol = usuario.Rol!.Nombre,
-                AlumnoId = usuario.Alumno?.Id
+                AlumnoId = usuario.Alumno?.Id,
+                DebeCambiarPassword = usuario.DebeCambiarPassword
             };
+        }
+
+        public async Task CambiarPasswordAsync(int usuarioId, CambiarPasswordDto dto)
+        {
+            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == usuarioId)
+                ?? throw new NoEncontradoException("El usuario no existe.");
+
+            bool actualCorrecta;
+
+            try
+            {
+                actualCorrecta = BCrypt.Net.BCrypt.Verify(dto.PasswordActual, usuario.PasswordHash);
+            }
+            catch (BCrypt.Net.SaltParseException)
+            {
+                actualCorrecta = false;
+            }
+
+            if (!actualCorrecta)
+            {
+                throw new ReglaDeNegocioException("La contraseña actual no es correcta.");
+            }
+
+            if (dto.PasswordActual == dto.PasswordNueva)
+            {
+                throw new ReglaDeNegocioException("La contraseña nueva tiene que ser distinta de la actual.");
+            }
+
+            usuario.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.PasswordNueva);
+            usuario.DebeCambiarPassword = false;
+
+            await _context.SaveChangesAsync();
+
+            await _auditoria.RegistrarAsync("CAMBIAR_PASSWORD", "Usuario", usuarioId, usuarioId);
         }
 
         private string GenerarToken(Usuario usuario)

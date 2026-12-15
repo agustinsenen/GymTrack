@@ -27,4 +27,11 @@ public class ProfesoresService
 
     public Task<string?> DarDeBajaAsync(int id)
         => _api.DeleteAsync($"api/profesores/{id}");
+
+    public Task<string?> ReactivarAsync(int id)
+        => _api.PutSinRespuestaAsync($"api/profesores/{id}/reactivar");
+
+    // Devuelve una contraseña temporal para pasársela al profesor
+    public Task<(RestablecerPasswordRespuestaDto? Datos, string? Error)> RestablecerPasswordAsync(int id)
+        => _api.PutAsync<object, RestablecerPasswordRespuestaDto>($"api/profesores/{id}/restablecer-password", new { });
 }

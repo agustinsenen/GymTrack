@@ -17,6 +17,18 @@ public class LoginRespuestaDto
     public string Nombre { get; set; } = "";
     public string Rol { get; set; } = "";
     public int? AlumnoId { get; set; }
+    public bool DebeCambiarPassword { get; set; }
+}
+
+public class CambiarPasswordDto
+{
+    public string PasswordActual { get; set; } = "";
+    public string PasswordNueva { get; set; } = "";
+}
+
+public class RestablecerPasswordRespuestaDto
+{
+    public string PasswordTemporal { get; set; } = "";
 }
 
 // ---------- Paneles ----------
@@ -126,6 +138,11 @@ public class RutinaDto
     public int AlumnoId { get; set; }
     public DateTime FechaCreacion { get; set; }
     public string ProfesorNombre { get; set; } = "";
+    public DateTime SemanaDesde { get; set; }
+    public DateTime SemanaHasta { get; set; }
+    public int Desplazamiento { get; set; }
+    public int NumeroSemana { get; set; }
+    public int TotalSemanas { get; set; }
     public List<RutinaDiaDto> Dias { get; set; } = new();
 }
 
@@ -133,6 +150,7 @@ public class RutinaDiaDto
 {
     public int DiaSemana { get; set; }
     public string NombreDia { get; set; } = "";
+    public DateTime Fecha { get; set; }
     public List<RutinaItemDto> Ejercicios { get; set; } = new();
 }
 
@@ -151,16 +169,19 @@ public class RutinaItemDto
     public decimal? KgObjetivo { get; set; }
     public int Orden { get; set; }
     public decimal? UltimoPesoKg { get; set; }
+    public decimal? PesoRegistradoKg { get; set; }
     public bool RealizadoHoy { get; set; }
 }
 
 public class GuardarRutinaDto
 {
+    public int CantidadSemanas { get; set; } = 1;
     public List<ItemRutinaDto> Ejercicios { get; set; } = new();
 }
 
 public class ItemRutinaDto
 {
+    public int Semana { get; set; } = 1;
     public int EjercicioId { get; set; }
     public int DiaSemana { get; set; }
     public int Series { get; set; }

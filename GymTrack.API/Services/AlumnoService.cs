@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using GymTrack.API.Data;
 using GymTrack.API.DTOs.Alumno;
+using GymTrack.API.DTOs.Auth;
 using GymTrack.API.Exceptions;
 using GymTrack.API.Helpers;
 using GymTrack.API.Models;
@@ -143,7 +144,7 @@ namespace GymTrack.API.Services
             {
                 Nombre = dto.Nombre.Trim(),
                 Email = email,
-                // Si el profesor no carga contraseña, la inicial es el DNI
+                // Si el profesor no carga contraseña, la inicial es el DNI!!!
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(
                     string.IsNullOrWhiteSpace(dto.Password) ? dni : dto.Password),
                 RolId = rolId,
@@ -189,7 +190,7 @@ namespace GymTrack.API.Services
             alumno.Dni = dni;
             alumno.Usuario!.Nombre = dto.Nombre.Trim();
             alumno.Usuario.Email = email;
-            alumno.Usuario.Activo = dto.Activo;
+            // El estado (alta/baja) no se cambia acá: tiene sus propias acciones (DarDeBaja y Reactivar)
 
             if (!string.IsNullOrWhiteSpace(dto.Password))
             {
@@ -217,6 +218,52 @@ namespace GymTrack.API.Services
             await _context.SaveChangesAsync();
 
             await _auditoria.RegistrarAsync("BAJA", "Alumno", id, usuarioActualId, alumno.Usuario.Nombre);
+        }
+
+        public async Task ReactivarAsync(int id, int usuarioActualId, bool esAdmin)
+        {
+            await VerificarAccesoAsync(id, usuarioActualId, esAdmin);
+
+            var alumno = await _context.Alumnos
+                .Include(a => a.Usuario)
+                .Include(a => a.Profesor)
+                .FirstAsync(a => a.Id == id);
+
+            if (alumno.Usuario!.Activo)
+            {
+                throw new ReglaDeNegocioException("El alumno ya está activo.");
+            }
+
+            if (!alumno.Profesor!.Activo)
+            {
+                throw new ReglaDeNegocioException(
+                    "El profesor a cargo está dado de baja. Primero reasignale otro profesor al alumno.");
+            }
+
+            alumno.Usuario.Activo = true;
+
+            await _context.SaveChangesAsync();
+
+            await _auditoria.RegistrarAsync("REACTIVAR", "Alumno", id, usuarioActualId, alumno.Usuario.Nombre);
+        }
+
+        public async Task<RestablecerPasswordRespuestaDto> RestablecerPasswordAsync(int id, int usuarioActualId, bool esAdmin)
+        {
+            await VerificarAccesoAsync(id, usuarioActualId, esAdmin);
+
+            var alumno = await _context.Alumnos
+                .Include(a => a.Usuario)
+                .FirstAsync(a => a.Id == id);
+
+            // Misma regla que al crearlo: la contraseña inicial es el DNI
+            alumno.Usuario!.PasswordHash = BCrypt.Net.BCrypt.HashPassword(alumno.Dni);
+            alumno.Usuario.DebeCambiarPassword = true;
+
+            await _context.SaveChangesAsync();
+
+            await _auditoria.RegistrarAsync("RESTABLECER_PASSWORD", "Alumno", id, usuarioActualId, alumno.Usuario.Nombre);
+
+            return new RestablecerPasswordRespuestaDto { PasswordTemporal = alumno.Dni };
         }
 
         public async Task<AlumnoDto> ReasignarProfesorAsync(int id, int profesorId, int adminId)

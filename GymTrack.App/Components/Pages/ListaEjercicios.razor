@@ -13,6 +13,11 @@
     }
 </div>
 
+<div class="gt-tabs">
+    <button class="@(!verBajas ? "activo" : "")" @onclick="() => verBajas = false">Activos</button>
+    <button class="@(verBajas ? "activo" : "")" @onclick="() => verBajas = true">Dados de baja</button>
+</div>
+
 @if (cargando)
 {
     <p class="gt-info">Cargando...</p>
@@ -23,28 +28,45 @@ else if (error != null)
 }
 else if (!Visibles.Any())
 {
-    <div class="gt-vacio">No hay ejercicios en este grupo.</div>
+    <div class="gt-vacio">@(verBajas ? "No hay ejercicios dados de baja en este grupo." : "No hay ejercicios en este grupo.")</div>
 }
 else
 {
     <div class="gt-card">
         @foreach (var ejercicio in Visibles)
         {
-            <a class="gt-item" href="ejercicios/@ejercicio.Id">
-                @if (EjerciciosSvc.UrlImagen(ejercicio.FotoUrl) is string foto)
-                {
-                    <img class="gt-mini" src="@foto" alt="" />
-                }
-                else
-                {
+            var id = ejercicio.Id;
+
+            @if (ejercicio.Activo)
+            {
+                <a class="gt-item" href="ejercicios/@ejercicio.Id">
+                    @if (EjerciciosSvc.UrlImagen(ejercicio.FotoUrl) is string foto)
+                    {
+                        <img class="gt-mini" src="@foto" alt="" />
+                    }
+                    else
+                    {
+                        <span class="gt-avatar">@Formato.Inicial(ejercicio.Nombre)</span>
+                    }
+                    <span class="gt-item-texto">
+                        <span class="gt-item-nombre">@ejercicio.Nombre</span>
+                        <span class="gt-item-sub">@ejercicio.GrupoMuscularNombre</span>
+                    </span>
+                    <span class="gt-item-dato">Editar</span>
+                </a>
+            }
+            else
+            {
+                @* Dado de baja: se puede volver a habilitar *@
+                <div class="gt-item">
                     <span class="gt-avatar">@Formato.Inicial(ejercicio.Nombre)</span>
-                }
-                <span class="gt-item-texto">
-                    <span class="gt-item-nombre">@ejercicio.Nombre</span>
-                    <span class="gt-item-sub">@ejercicio.GrupoMuscularNombre</span>
-                </span>
-                <span class="gt-item-dato">Editar</span>
-            </a>
+                    <span class="gt-item-texto">
+                        <span class="gt-item-nombre">@ejercicio.Nombre</span>
+                        <span class="gt-item-sub">@ejercicio.GrupoMuscularNombre</span>
+                    </span>
+                    <button class="gt-btn chico" @onclick="() => ReactivarAsync(id)" disabled="@guardando">Reactivar</button>
+                </div>
+            }
         }
     </div>
 }
@@ -55,21 +77,43 @@ else
     private List<GrupoMuscularDto> grupos = new();
     private List<EjercicioDto> ejercicios = new();
     private int grupoId;
+    private bool verBajas;
+    private bool guardando;
     private bool cargando = true;
     private string? error;
 
     private IEnumerable<EjercicioDto> Visibles =>
-        ejercicios.Where(e => grupoId == 0 || e.GrupoMuscularId == grupoId);
+        ejercicios.Where(e => e.Activo != verBajas && (grupoId == 0 || e.GrupoMuscularId == grupoId));
 
     protected override async Task OnInitializedAsync()
     {
         var (listaGrupos, _) = await EjerciciosSvc.GruposAsync();
         grupos = listaGrupos ?? new();
 
-        var (lista, mensaje) = await EjerciciosSvc.ListarAsync();
-        ejercicios = lista ?? new();
-        error = mensaje;
+        await CargarAsync();
 
         cargando = false;
+    }
+
+    // Se piden también los dados de baja; cada pestaña muestra los suyos
+    private async Task CargarAsync()
+    {
+        var (lista, mensaje) = await EjerciciosSvc.ListarAsync(null, incluirInactivos: true);
+        ejercicios = lista ?? new();
+        error = mensaje;
+    }
+
+    private async Task ReactivarAsync(int id)
+    {
+        guardando = true;
+
+        error = await EjerciciosSvc.ReactivarAsync(id);
+
+        if (error == null)
+        {
+            await CargarAsync();
+        }
+
+        guardando = false;
     }
 }

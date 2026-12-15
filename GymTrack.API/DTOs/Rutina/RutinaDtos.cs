@@ -14,6 +14,19 @@ namespace GymTrack.API.DTOs.Rutina
 
         public string ProfesorNombre { get; set; } = string.Empty;
 
+        // Semana que se está mirando: lunes y domingo, y cuántas semanas se alejó de la actual
+        public DateTime SemanaDesde { get; set; }
+
+        public DateTime SemanaHasta { get; set; }
+
+        // 0 = esta semana, -1 = la pasada, 1 = la que viene
+        public int Desplazamiento { get; set; }
+
+        // Qué semana de la rutina es (ej.: 3 de 4). Vale 0 si ese día todavía no había rutina
+        public int NumeroSemana { get; set; }
+
+        public int TotalSemanas { get; set; }
+
         // Agrupada por día: Lunes, Miércoles, Viernes...
         public List<RutinaDiaDto> Dias { get; set; } = new();
     }
@@ -23,6 +36,9 @@ namespace GymTrack.API.DTOs.Rutina
         public int DiaSemana { get; set; }
 
         public string NombreDia { get; set; } = string.Empty;
+
+        // Fecha de ese día en la semana que se está mirando
+        public DateTime Fecha { get; set; }
 
         public List<RutinaItemDto> Ejercicios { get; set; } = new();
     }
@@ -57,7 +73,10 @@ namespace GymTrack.API.DTOs.Rutina
         // Último peso que registró el alumno en este ejercicio
         public decimal? UltimoPesoKg { get; set; }
 
-        // Para pintar el círculo verde de la vista del alumno
+        // Peso que cargó el alumno en ESE día de ESA semana (null = no cargó nada)
+        public decimal? PesoRegistradoKg { get; set; }
+
+        // Para pintar el círculo verde: realizado en su día de la semana que se mira
         public bool RealizadoHoy { get; set; }
     }
 
@@ -69,10 +88,18 @@ namespace GymTrack.API.DTOs.Rutina
         [Required]
         [MinLength(1, ErrorMessage = "La rutina tiene que tener al menos un ejercicio.")]
         public List<ItemRutinaDto> Ejercicios { get; set; } = new();
+
+        // 1 = rutina semanal; 4 = rutina mensual
+        [Range(1, 8, ErrorMessage = "La rutina puede durar entre 1 y 8 semanas.")]
+        public int CantidadSemanas { get; set; } = 1;
     }
 
     public class ItemRutinaDto
     {
+        // Semana de la rutina a la que pertenece el ejercicio
+        [Range(1, 8)]
+        public int Semana { get; set; } = 1;
+
         [Range(1, int.MaxValue)]
         public int EjercicioId { get; set; }
 

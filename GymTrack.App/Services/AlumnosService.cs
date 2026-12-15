@@ -15,13 +15,14 @@ public class AlumnosService
     public Task<(ResumenDto? Datos, string? Error)> ResumenAsync()
         => _api.GetAsync<ResumenDto>("api/resumen");
 
-    public Task<(List<AlumnoDto>? Datos, string? Error)> ListarAsync(string? buscar = null)
+    // incluirInactivos = true trae también a los dados de baja (la lista trae el campo Activo)
+    public Task<(List<AlumnoDto>? Datos, string? Error)> ListarAsync(string? buscar = null, bool incluirInactivos = false)
     {
-        var url = "api/alumnos";
+        var url = $"api/alumnos?incluirInactivos={(incluirInactivos ? "true" : "false")}";
 
         if (!string.IsNullOrWhiteSpace(buscar))
         {
-            url += $"?buscar={Uri.EscapeDataString(buscar.Trim())}";
+            url += $"&buscar={Uri.EscapeDataString(buscar.Trim())}";
         }
 
         return _api.GetAsync<List<AlumnoDto>>(url);
@@ -42,6 +43,13 @@ public class AlumnosService
 
     public Task<string?> DarDeBajaAsync(int id)
         => _api.DeleteAsync($"api/alumnos/{id}");
+
+    public Task<string?> ReactivarAsync(int id)
+        => _api.PutSinRespuestaAsync($"api/alumnos/{id}/reactivar");
+
+    // Devuelve la contraseña temporal (el DNI) para pasársela al alumno
+    public Task<(RestablecerPasswordRespuestaDto? Datos, string? Error)> RestablecerPasswordAsync(int id)
+        => _api.PutAsync<object, RestablecerPasswordRespuestaDto>($"api/alumnos/{id}/restablecer-password", new { });
 
     public Task<(AlumnoDto? Datos, string? Error)> ReasignarProfesorAsync(int id, int profesorId)
         => _api.PutAsync<ReasignarProfesorDto, AlumnoDto>(

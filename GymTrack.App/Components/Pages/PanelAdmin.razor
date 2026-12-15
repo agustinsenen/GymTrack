@@ -24,15 +24,18 @@ else if (error != null)
 }
 else
 {
-    <div class="gt-card">
-        <div class="gt-card-titulo">Profesores</div>
+    <div class="gt-tabs">
+        <button class="@(!verBajas ? "activo" : "")" @onclick="() => verBajas = false">Profesores</button>
+        <button class="@(verBajas ? "activo" : "")" @onclick="() => verBajas = true">Dados de baja</button>
+    </div>
 
-        @if (profesores.Count == 0)
+    <div class="gt-card">
+        @if (!Visibles.Any())
         {
-            <div class="gt-item-sub">Todavía no hay profesores cargados.</div>
+            <div class="gt-item-sub">@(verBajas ? "No hay profesores dados de baja." : "Todavía no hay profesores cargados.")</div>
         }
 
-        @foreach (var profesor in profesores)
+        @foreach (var profesor in Visibles)
         {
             <a class="gt-item" href="profesores/@profesor.Id">
                 <span class="gt-avatar">@Formato.Inicial(profesor.Nombre)</span>
@@ -40,7 +43,14 @@ else
                     <span class="gt-item-nombre">@profesor.Nombre</span>
                     <span class="gt-item-sub">@profesor.Email</span>
                 </span>
-                <span class="gt-item-dato">@profesor.CantidadAlumnos alumno(s)</span>
+                @if (profesor.Activo)
+                {
+                    <span class="gt-item-dato">@profesor.CantidadAlumnos alumno(s)</span>
+                }
+                else
+                {
+                    <span class="gt-etiqueta roja">Baja</span>
+                }
             </a>
         }
     </div>
@@ -52,6 +62,9 @@ else
 @code {
     private ResumenDto? resumen;
     private List<ProfesorDto> profesores = new();
+    private bool verBajas;
+
+    private IEnumerable<ProfesorDto> Visibles => profesores.Where(p => p.Activo != verBajas);
     private bool cargando = true;
     private string? error;
 
@@ -59,7 +72,7 @@ else
     {
         (resumen, _) = await AlumnosSvc.ResumenAsync();
 
-        var (lista, mensaje) = await ProfesoresSvc.ListarAsync();
+        var (lista, mensaje) = await ProfesoresSvc.ListarAsync(incluirInactivos: true);
         profesores = lista ?? new();
         error = mensaje;
 

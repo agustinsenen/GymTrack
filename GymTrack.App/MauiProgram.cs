@@ -31,6 +31,7 @@ namespace GymTrack.App
             // Sesión
             builder.Services.AddSingleton<AuthService>();
             builder.Services.AddSingleton<ApiClient>();
+            builder.Services.AddSingleton<CuentaService>();
             builder.Services.AddAuthorizationCore();
             builder.Services.AddSingleton<AuthenticationStateProvider, SesionAuthStateProvider>();
 

@@ -27,6 +27,9 @@ namespace GymTrack.API.Models
         // Baja lógica: un usuario inactivo no puede iniciar sesión
         public bool Activo { get; set; } = true;
 
+        // true después de restablecer la contraseña: la app obliga a elegir una nueva
+        public bool DebeCambiarPassword { get; set; }
+
         // Si el usuario es un alumno, acá están sus datos (relación 1:1)
         public Alumno? Alumno { get; set; }
 

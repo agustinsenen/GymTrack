@@ -6,7 +6,7 @@
 
 <a class="gt-volver" href="alumnos/@Id">‹ Volver al alumno</a>
 
-<h2 class="gt-h">Rutina semanal</h2>
+<h2 class="gt-h">Armar rutina</h2>
 
 @if (cargando)
 {
@@ -15,7 +15,39 @@
 else
 {
     <div class="gt-card">
-        <div class="gt-card-titulo">Agregar ejercicio</div>
+        <div class="gt-card-titulo">Duración</div>
+
+        <label class="gt-label">Semanas de la rutina</label>
+        <select class="gt-input" value="@cantidadSemanas" @onchange="CambiarCantidad">
+            @for (var n = 1; n <= 8; n++)
+            {
+                <option value="@n">@(n == 1 ? "1 semana (se repite)" : n == 4 ? "4 semanas (mensual)" : $"{n} semanas")</option>
+            }
+        </select>
+        <div class="gt-item-sub">La semana 1 es la semana actual. Al terminar las semanas, la rutina vuelve a empezar.</div>
+    </div>
+
+    @if (cantidadSemanas > 1)
+    {
+        <div class="gt-chips">
+            @for (var n = 1; n <= cantidadSemanas; n++)
+            {
+                var semana = n;
+                <button class="gt-chip @(semana == semanaEditando ? "activo" : "")" @onclick="() => CambiarSemana(semana)">
+                    Semana @semana
+                </button>
+            }
+        </div>
+
+        <button class="gt-copiar" @onclick="CopiarEnLasDemas">
+            @(confirmarCopiar
+                ? "Tocá de nuevo: esto reemplaza las demás semanas"
+                : $"Copiar la semana {semanaEditando} en todas las demás")
+        </button>
+    }
+
+    <div class="gt-card">
+        <div class="gt-card-titulo">Agregar ejercicio@(cantidadSemanas > 1 ? $" a la semana {semanaEditando}" : "")</div>
 
         <label class="gt-label">Día</label>
         <select class="gt-input" @bind="nuevoDia">
@@ -66,12 +98,12 @@ else
         <button class="gt-btn secundario" @onclick="Agregar">Agregar a la rutina</button>
     </div>
 
-    @if (filas.Count == 0)
+    @if (!FilasDeLaSemana.Any())
     {
-        <div class="gt-vacio">La rutina está vacía. Agregá ejercicios con el formulario de arriba.</div>
+        <div class="gt-vacio">@(cantidadSemanas > 1 ? "Esta semana está vacía." : "La rutina está vacía.") Agregá ejercicios con el formulario de arriba.</div>
     }
 
-    @foreach (var grupoDia in filas.GroupBy(f => f.DiaSemana).OrderBy(g => g.Key))
+    @foreach (var grupoDia in FilasDeLaSemana.GroupBy(f => f.DiaSemana).OrderBy(g => g.Key))
     {
         <div class="gt-card">
             <div class="gt-card-titulo">@Formato.Dias[grupoDia.Key]</div>
@@ -105,7 +137,7 @@ else
         @(guardando ? "Guardando..." : "Guardar rutina")
     </button>
 
-    <p class="gt-nota">Al guardar, esta rutina reemplaza a la anterior. El historial de pesos del alumno se conserva.</p>
+    <p class="gt-nota">Al guardar, esta rutina reemplaza a la anterior y empieza esta semana. El historial de pesos del alumno se conserva.</p>
 }
 
 @code {
@@ -114,6 +146,7 @@ else
     // Una línea de la rutina mientras se edita
     private class Fila
     {
+        public int Semana { get; set; } = 1;
         public int EjercicioId { get; set; }
         public string Nombre { get; set; } = "";
         public int DiaSemana { get; set; }
@@ -125,6 +158,13 @@ else
     private List<GrupoMuscularDto> grupos = new();
     private List<EjercicioDto> ejercicios = new();
     private List<Fila> filas = new();
+
+    // Rutina por semanas: cuántas dura y cuál se está editando
+    private int cantidadSemanas = 4;
+    private int semanaEditando = 1;
+    private bool confirmarCopiar;
+
+    private IEnumerable<Fila> FilasDeLaSemana => filas.Where(f => f.Semana == semanaEditando);
 
     private int nuevoDia = 1;
     private int filtroGrupo;
@@ -146,23 +186,36 @@ else
         (var listaEjercicios, error) = await EjerciciosSvc.ListarAsync();
         ejercicios = listaEjercicios ?? new();
 
-        // Si ya tiene rutina, se parte de la actual
-        var (rutina, _) = await RutinasSvc.ObtenerAsync(Id);
+        // Si ya tiene rutina, se parte de la actual: se piden las semanas a partir de esta,
+        // y la semana de hoy pasa a ser la semana 1 de la rutina nueva
+        var (primera, _) = await RutinasSvc.ObtenerAsync(Id, 0);
 
-        if (rutina != null)
+        if (primera != null && primera.TotalSemanas > 0)
         {
-            filas = rutina.Dias
-                .SelectMany(d => d.Ejercicios)
-                .Select(e => new Fila
+            cantidadSemanas = primera.TotalSemanas;
+
+            for (var semana = 1; semana <= cantidadSemanas; semana++)
+            {
+                var rutina = semana == 1 ? primera : (await RutinasSvc.ObtenerAsync(Id, semana - 1)).Datos;
+
+                if (rutina == null)
                 {
-                    EjercicioId = e.EjercicioId,
-                    Nombre = e.EjercicioNombre,
-                    DiaSemana = e.DiaSemana,
-                    Series = e.Series,
-                    Repeticiones = e.Repeticiones,
-                    KgObjetivo = e.KgObjetivo
-                })
-                .ToList();
+                    continue;
+                }
+
+                filas.AddRange(rutina.Dias
+                    .SelectMany(d => d.Ejercicios)
+                    .Select(e => new Fila
+                    {
+                        Semana = semana,
+                        EjercicioId = e.EjercicioId,
+                        Nombre = e.EjercicioNombre,
+                        DiaSemana = e.DiaSemana,
+                        Series = e.Series,
+                        Repeticiones = e.Repeticiones,
+                        KgObjetivo = e.KgObjetivo
+                    }));
+            }
         }
 
         cargando = false;
@@ -200,6 +253,7 @@ else
 
         filas.Add(new Fila
         {
+            Semana = semanaEditando,
             EjercicioId = ejercicio.Id,
             Nombre = ejercicio.Nombre,
             DiaSemana = nuevoDia,
@@ -217,6 +271,62 @@ else
         filas.Remove(fila);
     }
 
+    private void CambiarSemana(int semana)
+    {
+        semanaEditando = semana;
+        confirmarCopiar = false;
+    }
+
+    private void CambiarCantidad(ChangeEventArgs e)
+    {
+        cantidadSemanas = int.Parse(e.Value?.ToString() ?? "1");
+
+        // Si se acorta la rutina, se descartan las semanas que sobran
+        filas.RemoveAll(f => f.Semana > cantidadSemanas);
+
+        if (semanaEditando > cantidadSemanas)
+        {
+            semanaEditando = cantidadSemanas;
+        }
+
+        confirmarCopiar = false;
+    }
+
+    // Copia los ejercicios de la semana que se está viendo en todas las demás
+    private void CopiarEnLasDemas()
+    {
+        if (!confirmarCopiar)
+        {
+            confirmarCopiar = true;
+            return;
+        }
+
+        var origen = FilasDeLaSemana.ToList();
+
+        filas.RemoveAll(f => f.Semana != semanaEditando);
+
+        for (var semana = 1; semana <= cantidadSemanas; semana++)
+        {
+            if (semana == semanaEditando)
+            {
+                continue;
+            }
+
+            filas.AddRange(origen.Select(f => new Fila
+            {
+                Semana = semana,
+                EjercicioId = f.EjercicioId,
+                Nombre = f.Nombre,
+                DiaSemana = f.DiaSemana,
+                Series = f.Series,
+                Repeticiones = f.Repeticiones,
+                KgObjetivo = f.KgObjetivo
+            }));
+        }
+
+        confirmarCopiar = false;
+    }
+
     private async Task GuardarAsync()
     {
         if (filas.Count == 0)
@@ -225,13 +335,23 @@ else
             return;
         }
 
+        // Cada semana de la rutina tiene que tener ejercicios
+        for (var semana = 1; semana <= cantidadSemanas; semana++)
+        {
+            if (!filas.Any(f => f.Semana == semana))
+            {
+                error = $"La semana {semana} no tiene ejercicios. Agregalos o copiá otra semana.";
+                return;
+            }
+        }
+
         guardando = true;
         error = null;
 
-        var dto = new GuardarRutinaDto();
+        var dto = new GuardarRutinaDto { CantidadSemanas = cantidadSemanas };
 
         // El orden dentro de cada día es el orden en que se fueron agregando
-        foreach (var grupoDia in filas.GroupBy(f => f.DiaSemana))
+        foreach (var grupoDia in filas.GroupBy(f => new { f.Semana, f.DiaSemana }))
         {
             var orden = 1;
 
@@ -239,6 +359,7 @@ else
             {
                 dto.Ejercicios.Add(new ItemRutinaDto
                 {
+                    Semana = fila.Semana,
                     EjercicioId = fila.EjercicioId,
                     DiaSemana = fila.DiaSemana,
                     Series = fila.Series,

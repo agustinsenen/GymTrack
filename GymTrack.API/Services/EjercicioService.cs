@@ -117,7 +117,7 @@ namespace GymTrack.API.Services
             ejercicio.Observacion = Limpiar(dto.Observacion);
             ejercicio.VideoUrl = Limpiar(dto.VideoUrl);
             ejercicio.GrupoMuscularId = dto.GrupoMuscularId;
-            ejercicio.Activo = dto.Activo;
+            // El estado (alta/baja) no se cambia acá: tiene sus propias acciones (DarDeBaja y Reactivar)
 
             if (dto.Foto != null)
             {
@@ -150,6 +150,23 @@ namespace GymTrack.API.Services
             await _context.SaveChangesAsync();
 
             await _auditoria.RegistrarAsync("BAJA", "Ejercicio", id, usuarioId, ejercicio.Nombre);
+        }
+
+        public async Task ReactivarAsync(int id, int usuarioId)
+        {
+            var ejercicio = await _context.Ejercicios.FirstOrDefaultAsync(e => e.Id == id)
+                ?? throw new NoEncontradoException("El ejercicio no existe.");
+
+            if (ejercicio.Activo)
+            {
+                throw new ReglaDeNegocioException("El ejercicio ya está activo.");
+            }
+
+            ejercicio.Activo = true;
+
+            await _context.SaveChangesAsync();
+
+            await _auditoria.RegistrarAsync("REACTIVAR", "Ejercicio", id, usuarioId, ejercicio.Nombre);
         }
 
         private async Task ValidarAsync(CrearEjercicioDto dto, int? idActual)

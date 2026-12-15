@@ -1,0 +1,46 @@
+@* Flechas para ver la semana anterior / siguiente de la rutina (la usan el alumno y el profesor) *@
+
+<div class="gt-semana">
+    <button class="gt-semana-flecha" @onclick="() => Cambiar(-1)" disabled="@(Rutina.Desplazamiento <= -Limite)">‹</button>
+
+    <div class="gt-semana-centro">
+        <div class="gt-semana-titulo">@Titulo</div>
+        <div class="gt-semana-fechas">@Rutina.SemanaDesde.ToString("dd/MM") al @Rutina.SemanaHasta.ToString("dd/MM")</div>
+    </div>
+
+    <button class="gt-semana-flecha" @onclick="() => Cambiar(1)" disabled="@(Rutina.Desplazamiento >= Limite)">›</button>
+</div>
+
+@if (Rutina.Desplazamiento != 0)
+{
+    <button class="gt-semana-hoy" @onclick="() => Cambiar(-Rutina.Desplazamiento)">Volver a esta semana</button>
+}
+
+@code {
+    // Cuántas semanas se puede ir para atrás o para adelante
+    private const int Limite = 12;
+
+    [Parameter, EditorRequired] public RutinaDto Rutina { get; set; } = new();
+
+    // Avisa a la pantalla qué semana se pidió (0 = esta, -1 = la pasada, 1 = la próxima)
+    [Parameter] public EventCallback<int> AlCambiar { get; set; }
+
+    private string Titulo
+    {
+        get
+        {
+            if (Rutina.NumeroSemana == 0)
+            {
+                return "Sin rutina esta semana";
+            }
+
+            var texto = Rutina.TotalSemanas > 1
+                ? $"Semana {Rutina.NumeroSemana} de {Rutina.TotalSemanas}"
+                : "Rutina semanal";
+
+            return Rutina.Desplazamiento == 0 ? texto + " · esta semana" : texto;
+        }
+    }
+
+    private Task Cambiar(int pasos) => AlCambiar.InvokeAsync(Rutina.Desplazamiento + pasos);
+}

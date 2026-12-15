@@ -23,6 +23,20 @@ else
         <a class="gt-btn chico secundario" href="alumnos/@Id/editar">Editar</a>
     </div>
 
+    @if (!alumno.Activo)
+    {
+        <div class="gt-error">Este alumno está dado de baja y no puede iniciar sesión. Sus pagos, rutinas y progreso se conservan.</div>
+
+        @if (errorReactivar != null)
+        {
+            <div class="gt-error">@errorReactivar</div>
+        }
+
+        <button class="gt-btn" @onclick="ReactivarAsync" disabled="@guardando">
+            @(guardando ? "Reactivando..." : "Reactivar alumno")
+        </button>
+    }
+
     <div class="gt-tabs">
         <button class="@(pestana == "rutina" ? "activo" : "")" @onclick='() => pestana = "rutina"'>Rutina</button>
         <button class="@(pestana == "progreso" ? "activo" : "")" @onclick='() => pestana = "progreso"'>Progreso</button>
@@ -37,21 +51,42 @@ else
         }
         else
         {
+            <NavegadorSemana Rutina="rutina" AlCambiar="CambiarSemanaAsync" />
+
+            @if (errorSemana != null)
+            {
+                <div class="gt-error">@errorSemana</div>
+            }
+
+            @if (rutina.Dias.Count == 0)
+            {
+                <div class="gt-vacio">El alumno no tenía una rutina asignada esa semana.</div>
+            }
+
             @foreach (var dia in rutina.Dias)
             {
                 <div class="gt-card">
-                    <div class="gt-card-titulo">@dia.NombreDia</div>
+                    <div class="gt-card-titulo">@dia.NombreDia · @dia.Fecha.ToString("dd/MM")</div>
 
                     @foreach (var item in dia.Ejercicios)
                     {
                         <div class="gt-item">
+                            <span class="gt-check @(item.RealizadoHoy ? "hecho" : "")">@(item.RealizadoHoy ? "✓" : "")</span>
                             <span class="gt-item-texto">
                                 <span class="gt-item-nombre">@item.EjercicioNombre</span>
                                 <span class="gt-item-sub">
                                     @item.GrupoMuscular
-                                    @if (item.UltimoPesoKg.HasValue)
+                                    @if (item.KgObjetivo.HasValue)
                                     {
-                                        <text> · último: @Formato.Kg(item.UltimoPesoKg.Value)</text>
+                                        <text> · objetivo @Formato.Kg(item.KgObjetivo.Value)</text>
+                                    }
+                                    @if (item.PesoRegistradoKg.HasValue)
+                                    {
+                                        <text> · registró @Formato.Kg(item.PesoRegistradoKg.Value)</text>
+                                    }
+                                    else if (dia.Fecha.Date <= DateTime.Today)
+                                    {
+                                        <text> · sin registro</text>
                                     }
                                 </span>
                             </span>
@@ -144,6 +179,8 @@ else
     private bool guardando;
     private string? errorPago;
     private string? avisoPago;
+    private string? errorSemana;
+    private string? errorReactivar;
 
     protected override async Task OnInitializedAsync()
     {
@@ -157,6 +194,34 @@ else
         }
 
         cargando = false;
+    }
+
+    // Ver otra semana de la rutina (0 = esta, -1 = la pasada, 1 = la próxima)
+    private async Task CambiarSemanaAsync(int desplazamiento)
+    {
+        var (nueva, mensaje) = await RutinasSvc.ObtenerAsync(Id, desplazamiento);
+
+        errorSemana = nueva == null ? mensaje : null;
+
+        if (nueva != null)
+        {
+            rutina = nueva;
+        }
+    }
+
+    private async Task ReactivarAsync()
+    {
+        guardando = true;
+
+        errorReactivar = await AlumnosSvc.ReactivarAsync(Id);
+
+        guardando = false;
+
+        if (errorReactivar == null)
+        {
+            var (actualizado, _) = await AlumnosSvc.ObtenerAsync(Id);
+            alumno = actualizado ?? alumno;
+        }
     }
 
     private async Task CargarPagosAsync()

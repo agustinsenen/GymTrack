@@ -21,6 +21,12 @@ namespace GymTrack.API.Models
         // Un alumno tiene una sola rutina activa; las anteriores quedan como historial
         public bool Activa { get; set; } = true;
 
+        // Lunes de la primera semana de la rutina
+        public DateTime FechaInicio { get; set; }
+
+        // 1 = rutina semanal que se repite; 4 = rutina mensual (hasta 8 semanas)
+        public int CantidadSemanas { get; set; } = 1;
+
         public ICollection<RutinaEjercicio> Ejercicios { get; set; } = new List<RutinaEjercicio>();
     }
 }
